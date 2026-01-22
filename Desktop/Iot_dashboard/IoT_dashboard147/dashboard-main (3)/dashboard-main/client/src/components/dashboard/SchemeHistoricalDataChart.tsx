@@ -39,7 +39,7 @@ export function SchemeHistoricalDataChart({ schemeId, schemeName, region, block 
         start_date: startDate,
         end_date: endDate,
       });
-      
+
       if (region) {
         params.append('region', region);
       }
@@ -69,7 +69,7 @@ export function SchemeHistoricalDataChart({ schemeId, schemeName, region, block 
         end_date: endDate,
         format: 'xlsx'
       });
-      
+
       if (region) {
         params.append('region', region);
       }
@@ -157,7 +157,7 @@ export function SchemeHistoricalDataChart({ schemeId, schemeName, region, block 
             </div>
           </div>
         </div>
-        
+
         <Button onClick={handleDateRangeUpdate} className="mb-6" data-testid="button-update-scheme-hist-range">
           Update Date Range
         </Button>
@@ -167,15 +167,15 @@ export function SchemeHistoricalDataChart({ schemeId, schemeName, region, block 
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="date" 
+                <XAxis
+                  dataKey="date"
                   tick={{ fontSize: 12 }}
                   angle={-45}
                   textAnchor="end"
                   height={80}
                 />
                 <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip 
+                <Tooltip
                   labelFormatter={(value) => `Date: ${value}`}
                   formatter={(value, name) => [
                     value ? Number(value).toFixed(2) : 'N/A',
@@ -183,18 +183,18 @@ export function SchemeHistoricalDataChart({ schemeId, schemeName, region, block 
                   ]}
                 />
                 <Legend />
-                <Line 
-                  type="monotone" 
-                  dataKey="water" 
-                  stroke="#8884d8" 
+                <Line
+                  type="monotone"
+                  dataKey="water"
+                  stroke="#8884d8"
                   name="Water Value"
                   connectNulls={false}
                   dot={{ r: 4 }}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="lpcd" 
-                  stroke="#82ca9d" 
+                <Line
+                  type="monotone"
+                  dataKey="lpcd"
+                  stroke="#82ca9d"
                   name="LPCD Value"
                   connectNulls={false}
                   dot={{ r: 4 }}
@@ -209,7 +209,7 @@ export function SchemeHistoricalDataChart({ schemeId, schemeName, region, block 
             Historical data is automatically generated when new data is imported.
           </div>
         )}
-        
+
         <div className="mt-4 text-sm text-muted-foreground">
           Showing {chartData.length} data points from {startDate} to {endDate}
         </div>

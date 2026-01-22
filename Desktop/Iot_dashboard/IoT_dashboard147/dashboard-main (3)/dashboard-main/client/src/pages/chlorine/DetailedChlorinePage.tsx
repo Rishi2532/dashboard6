@@ -3062,6 +3062,9 @@ const DetailedChlorinePage = () => {
                                         : "N/A"}
                                       )
                                     </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                      Dashboard
+                                    </TableHead>
                                     <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3.5 w-[80px] text-center sticky right-0 bg-indigo-700">
                                       Actions
                                     </TableHead>
@@ -3126,6 +3129,22 @@ const DetailedChlorinePage = () => {
                                           <span className="text-slate-400">
                                             N/A
                                           </span>
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {(sensor as any).dashboard_url ? (
+                                          <a
+                                            href={(sensor as any).dashboard_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center justify-center p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-200 dark:hover:bg-indigo-900/50 rounded-full transition-colors"
+                                            title="Open Dashboard"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            <ExternalLink className="h-3.5 w-3.5" />
+                                          </a>
+                                        ) : (
+                                          <span className="text-slate-400">-</span>
                                         )}
                                       </TableCell>
                                       <TableCell
@@ -8769,7 +8788,7 @@ const DetailedChlorinePage = () => {
                         ) : regionComparisonSensors &&
                           regionComparisonSensors.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-violet-200/60 dark:border-violet-800/60 rounded-xl m-3 shadow-sm">
-                            <Table className="min-w-max">
+                            <Table className="min-w-[1000px]">
                               <TableHeader className="sticky top-0 z-10">
                                 <TableRow className="bg-violet-800 dark:bg-violet-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-violet-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
@@ -8799,8 +8818,11 @@ const DetailedChlorinePage = () => {
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-violet-50 !px-4 !py-3.5 w-[90px] text-center border-r border-white/10">
                                     Date
                                   </TableHead>
-                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-violet-50 !px-4 !py-3.5 w-[70px] text-center">
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-violet-50 !px-4 !py-3.5 w-[70px] text-center border-r border-white/10">
                                     Days
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-violet-50 !px-4 !py-3.5 w-[80px] text-center">
+                                    Dashboard
                                   </TableHead>
                                 </TableRow>
                               </TableHeader>
@@ -8854,13 +8876,27 @@ const DetailedChlorinePage = () => {
                                           sensor.latest_chlorine_date,
                                         )}
                                       </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center">
+                                      <TableCell className="!px-4 !py-3 text-center border-r border-violet-100/80 dark:border-violet-900/60">
                                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm bg-gradient-to-r from-violet-100 to-purple-100 text-violet-800 dark:from-violet-900/60 dark:to-purple-900/60 dark:text-violet-300 ring-1 ring-violet-200/80 dark:ring-violet-700/60">
                                           {sensor.consecutive_days} day
                                           {sensor.consecutive_days > 1
                                             ? "s"
                                             : ""}
                                         </span>
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center">
+                                        {sensor.dashboard_url && (
+                                          <a
+                                            href={sensor.dashboard_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center justify-center p-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-md transition-colors shadow-sm"
+                                            title="Open Dashboard"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            <ExternalLink className="h-3.5 w-3.5" />
+                                          </a>
+                                        )}
                                       </TableCell>
                                     </TableRow>
                                   ),
@@ -8973,6 +9009,9 @@ const DetailedChlorinePage = () => {
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-cyan-50 !px-4 !py-3.5 w-[70px] text-center">
                                     Days
                                   </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-cyan-50 !px-4 !py-3.5 w-[80px] text-center border-l border-white/10">
+                                    Dashboard
+                                  </TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -9016,6 +9055,22 @@ const DetailedChlorinePage = () => {
                                             ? "s"
                                             : ""}
                                         </span>
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center border-l border-cyan-100/80 dark:border-cyan-900/60">
+                                        {(sensor as any).dashboard_url ? (
+                                          <a
+                                            href={(sensor as any).dashboard_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center justify-center p-1.5 text-cyan-600 hover:text-cyan-800 hover:bg-cyan-50 dark:text-cyan-400 dark:hover:text-cyan-200 dark:hover:bg-cyan-900/50 rounded-full transition-colors"
+                                            title="Open Dashboard"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            <ExternalLink className="h-3.5 w-3.5" />
+                                          </a>
+                                        ) : (
+                                          <span className="text-slate-400">-</span>
+                                        )}
                                       </TableCell>
                                     </TableRow>
                                   ),
@@ -12281,6 +12336,7 @@ const DetailedChlorinePage = () => {
                                           <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-3 !py-3.5 w-[80px] border-r border-white/10 text-center">No Supply</TableHead>
                                           <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-3 !py-3.5 w-[80px] border-r border-white/10 text-center">LPCD</TableHead>
                                           <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-3 !py-3.5 w-[100px] text-center">Date</TableHead>
+                                          <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-3 !py-3.5 w-[80px] text-center">Dashboard</TableHead>
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
@@ -12308,6 +12364,21 @@ const DetailedChlorinePage = () => {
                                             </TableCell>
                                             <TableCell className="!px-3 !py-2.5 !text-[12px] text-center whitespace-nowrap">
                                               {formatDate(item.data_date as string)}
+                                            </TableCell>
+                                            <TableCell className="!px-3 !py-2.5 !text-[12px] text-center">
+                                              {item.dashboard_url ? (
+                                                <a
+                                                  href={item.dashboard_url}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-700 dark:bg-purple-900/50 dark:hover:bg-purple-900 dark:text-purple-300 transition-colors"
+                                                  title="Open Dashboard"
+                                                >
+                                                  <ExternalLink className="h-3 w-3" />
+                                                </a>
+                                              ) : (
+                                                <span className="text-gray-300 dark:text-gray-700">-</span>
+                                              )}
                                             </TableCell>
                                           </TableRow>
                                         ))}
@@ -13551,7 +13622,7 @@ const DetailedChlorinePage = () => {
                         ) : comparisonDetails &&
                           comparisonDetails.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-purple-200/60 dark:border-purple-800/60 rounded-xl m-3 shadow-sm">
-                            <Table className="table-fixed w-full">
+                            <Table className="table-fixed w-full min-w-[1000px]">
                               <TableHeader className="sticky top-0 z-10">
                                 <TableRow className="bg-purple-800 dark:bg-purple-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[130px] border-r border-white/10">
@@ -13790,7 +13861,7 @@ const DetailedChlorinePage = () => {
                         ) : schemeLpcdComparisonSchemes &&
                           schemeLpcdComparisonSchemes.data?.length > 0 ? (
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-purple-200/60 dark:border-purple-800/60 rounded-xl m-3 shadow-sm">
-                            <Table className="table-fixed w-full">
+                            <Table className="table-fixed w-full min-w-[1000px]">
                               <TableHeader className="sticky top-0 z-10">
                                 <TableRow className="bg-purple-800 dark:bg-purple-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[180px] border-r border-white/10">

@@ -370,9 +370,8 @@ router.get('/history', async (req, res) => {
     try {
       let query = `
         SELECT 
-          h.*, ss.dashboard_url
+          h.*
         FROM scheme_lpcd_data_history h
-        LEFT JOIN scheme_status ss ON h.scheme_id = ss.scheme_id
         WHERE 1=1
       `;
 
@@ -380,19 +379,19 @@ router.get('/history', async (req, res) => {
       let paramIndex = 1;
 
       if (scheme_id) {
-        query += ` AND scheme_id = $${paramIndex}`;
+        query += ` AND h.scheme_id = $${paramIndex}`;
         queryParams.push(scheme_id);
         paramIndex++;
       }
 
       if (block) {
-        query += ` AND block = $${paramIndex}`;
+        query += ` AND h.block = $${paramIndex}`;
         queryParams.push(block);
         paramIndex++;
       }
 
       if (region && region !== 'all') {
-        query += ` AND region = $${paramIndex}`;
+        query += ` AND h.region = $${paramIndex}`;
         queryParams.push(region);
         paramIndex++;
       }
@@ -451,25 +450,24 @@ router.get('/export/history', async (req, res) => {
     try {
       let query = `
         SELECT 
-          scheme_id,
-          scheme_name,
-          region,
-          circle,
-          division,
-          sub_division,
-          block,
-          total_population,
-          total_villages,
-          villages_below_55,
-          villages_above_55,
-          villages_zero_supply,
-          data_date,
-          water_value,
-          lpcd_value,
-          ss.dashboard_url,
-          mjp_commissioned
+          h.scheme_id,
+          h.scheme_name,
+          h.region,
+          h.circle,
+          h.division,
+          h.sub_division,
+          h.block,
+          h.total_population,
+          h.total_villages,
+          h.villages_below_55,
+          h.villages_above_55,
+          h.villages_zero_supply,
+          h.data_date,
+          h.water_value,
+          h.lpcd_value,
+          h.dashboard_url,
+          h.mjp_commissioned
         FROM scheme_lpcd_data_history h
-        LEFT JOIN scheme_status ss ON h.scheme_id = ss.scheme_id
         WHERE 1=1
       `;
 
@@ -477,19 +475,19 @@ router.get('/export/history', async (req, res) => {
       let paramIndex = 1;
 
       if (scheme_id) {
-        query += ` AND scheme_id = $${paramIndex}`;
+        query += ` AND h.scheme_id = $${paramIndex}`;
         queryParams.push(scheme_id);
         paramIndex++;
       }
 
       if (block) {
-        query += ` AND block = $${paramIndex}`;
+        query += ` AND h.block = $${paramIndex}`;
         queryParams.push(block);
         paramIndex++;
       }
 
       if (region && region !== 'all') {
-        query += ` AND region = $${paramIndex}`;
+        query += ` AND h.region = $${paramIndex}`;
         queryParams.push(region);
         paramIndex++;
       }
@@ -498,8 +496,8 @@ router.get('/export/history', async (req, res) => {
         // Dynamically parse date: use full date if present, otherwise append year from uploaded_at
         query += ` AND (
           CASE 
-            WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
-            ELSE TO_DATE(data_date || '-' || TO_CHAR(uploaded_at, 'YYYY'), 'DD-Mon-YYYY')
+            WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(h.data_date, 'DD-Mon-YY')
+            ELSE TO_DATE(h.data_date || '-' || TO_CHAR(h.uploaded_at, 'YYYY'), 'DD-Mon-YYYY')
           END
         ) >= $${paramIndex}::date`;
         queryParams.push(start_date);
@@ -510,15 +508,15 @@ router.get('/export/history', async (req, res) => {
         // Dynamically parse date: use full date if present, otherwise append year from uploaded_at
         query += ` AND (
           CASE 
-            WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
-            ELSE TO_DATE(data_date || '-' || TO_CHAR(uploaded_at, 'YYYY'), 'DD-Mon-YYYY')
+            WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(h.data_date, 'DD-Mon-YY')
+            ELSE TO_DATE(h.data_date || '-' || TO_CHAR(h.uploaded_at, 'YYYY'), 'DD-Mon-YYYY')
           END
         ) <= $${paramIndex}::date`;
         queryParams.push(end_date);
         paramIndex++;
       }
 
-      query += ` ORDER BY data_date DESC, scheme_id`;
+      query += ` ORDER BY h.data_date DESC, h.scheme_id`;
 
       console.log('[SCHEME EXPORT] Query:', query);
       console.log('[SCHEME EXPORT] Params:', queryParams);

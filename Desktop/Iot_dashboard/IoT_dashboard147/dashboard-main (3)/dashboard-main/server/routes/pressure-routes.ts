@@ -502,7 +502,7 @@ router.get("/division-sensors", async (req, res) => {
         pd.esr_name,
         pd.pressure_value_7 as latest_pressure_value,
         pd.pressure_date_day_7 as latest_pressure_date,
-        (SELECT dashboard_url FROM pressure_history ph WHERE ph.scheme_id = pd.scheme_id AND ph.esr_name = pd.esr_name AND ph.dashboard_url IS NOT NULL ORDER BY ph.uploaded_at DESC LIMIT 1) as dashboard_url
+        (SELECT dashboard_url FROM pressure_history ph WHERE ph.scheme_name = pd.scheme_name AND ph.village_name = pd.village_name AND ph.esr_name = pd.esr_name AND ph.dashboard_url IS NOT NULL ORDER BY ph.uploaded_at DESC LIMIT 1) as dashboard_url
       FROM pressure_data pd
       WHERE LOWER(pd.division) = LOWER(${division})
       ${regionCondition}
@@ -588,7 +588,7 @@ router.get("/division-sensors-export", async (req, res) => {
         pd.esr_name,
         pd.pressure_value_7,
         pd.pressure_date_day_7,
-        (SELECT dashboard_url FROM pressure_history ph WHERE ph.scheme_id = pd.scheme_id AND ph.esr_name = pd.esr_name AND ph.dashboard_url IS NOT NULL ORDER BY ph.uploaded_at DESC LIMIT 1) as dashboard_url
+        (SELECT dashboard_url FROM pressure_history ph WHERE ph.scheme_name = pd.scheme_name AND ph.village_name = pd.village_name AND ph.esr_name = pd.esr_name AND ph.dashboard_url IS NOT NULL ORDER BY ph.uploaded_at DESC LIMIT 1) as dashboard_url
       FROM pressure_data pd
       WHERE LOWER(pd.division) = LOWER(${division})
       ${regionCondition}
@@ -753,15 +753,12 @@ router.get(["/day-wise-sensors/:metric/:days", "/day-wise-sensors"], async (req,
       fullyCompletedSchemeIds
     );
 
-    // Enrich with dashboard_url
+    // Enrich with dashboard_url from pressure_history (using exact name matching)
     if (sensors.length > 0) {
-      const schemeIds = sensors.map((s: any) => s.scheme_id).filter((id: string) => id);
+      const schemeIds = [...new Set(sensors.map((s: any) => s.scheme_id).filter((id: string) => id))];
       if (schemeIds.length > 0) {
-        // Fetch dashboard URLs for these schemes
-        // Using distinct to avoid duplicates if multiple entries exist
-        const urlMap = new Map();
+        const urlMap = new Map<string, string>(); // Key: scheme_name|village_name|esr_name
         
-        // Chunk the IDs to avoid query param limits if there are many
         const chunkSize = 200;
         for (let i = 0; i < schemeIds.length; i += chunkSize) {
           const chunk = schemeIds.slice(i, i + chunkSize);
@@ -769,27 +766,32 @@ router.get(["/day-wise-sensors/:metric/:days", "/day-wise-sensors"], async (req,
           
           const inClause = chunk.map((id: string) => `'${id}'`).join(',');
           try {
+            // Fetch potential matches from history based on scheme_id to narrow down, then match strictly on names
             const urlResult = await db.execute(sql.raw(`
-              SELECT DISTINCT scheme_id, dashboard_url 
-              FROM scheme_status 
-              WHERE scheme_id IN (${inClause})
+              SELECT DISTINCT ON (scheme_name, village_name, esr_name) 
+                scheme_name, village_name, esr_name, dashboard_url 
+              FROM pressure_history 
+              WHERE scheme_id IN (${inClause}) 
+              AND dashboard_url IS NOT NULL 
+              ORDER BY scheme_name, village_name, esr_name, uploaded_at DESC
             `));
             
             urlResult.rows.forEach((row: any) => {
               if (row.dashboard_url) {
-                urlMap.set(row.scheme_id, row.dashboard_url);
+                const key = `${row.scheme_name}|${row.village_name}|${row.esr_name}`;
+                urlMap.set(key, row.dashboard_url);
               }
             });
           } catch (err) {
-            console.error("Error fetching dashboard URLs:", err);
-            // Continue without URLs if this fails
+             console.error("Error fetching dashboard URLs from pressure_history:", err);
           }
         }
         
         // Add dashboard_url to sensors
         sensors.forEach((sensor: any) => {
-          if (urlMap.has(sensor.scheme_id)) {
-            (sensor as any).dashboard_url = urlMap.get(sensor.scheme_id);
+          const key = `${sensor.scheme_name}|${sensor.village_name}|${sensor.esr_name}`;
+          if (urlMap.has(key)) {
+            (sensor as any).dashboard_url = urlMap.get(key);
           }
         });
       }

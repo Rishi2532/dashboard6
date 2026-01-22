@@ -3725,6 +3725,7 @@ export class PostgresStorage implements IStorage {
               ch.esr_name,
               ch.chlorine_value,
               ch.chlorine_date,
+              ch.dashboard_url,
               -- Robust Date Parsing Logic
               (
               CASE 
@@ -3836,7 +3837,8 @@ export class PostgresStorage implements IStorage {
               village_name,
               esr_name,
               chlorine_value as latest_chlorine_value,
-              chlorine_date as latest_chlorine_date
+              chlorine_date as latest_chlorine_date,
+              dashboard_url as latest_dashboard_url
             FROM ranked_history
             WHERE rn = 1
           ),
@@ -3880,7 +3882,7 @@ export class PostgresStorage implements IStorage {
             ss.consecutive_days,
             lr.latest_chlorine_value,
             lr.latest_chlorine_date,
-            (SELECT dashboard_url FROM scheme_status stat WHERE stat.scheme_id = cs.scheme_id LIMIT 1) as dashboard_url
+            lr.latest_dashboard_url as dashboard_url
           FROM sensor_streaks ss
           JOIN communication_status cs ON (
             ss.scheme_id = cs.scheme_id

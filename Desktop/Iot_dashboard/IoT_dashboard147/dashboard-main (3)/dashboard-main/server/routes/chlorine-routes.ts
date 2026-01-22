@@ -645,7 +645,7 @@ router.get("/division-sensors", async (req, res) => {
         cd.esr_name,
         cd.chlorine_value_7 as latest_chlorine_value,
         cd.chlorine_date_day_7 as latest_chlorine_date,
-        (SELECT dashboard_url FROM chlorine_history ch WHERE ch.scheme_id = cd.scheme_id AND ch.esr_name = cd.esr_name AND ch.dashboard_url IS NOT NULL ORDER BY ch.uploaded_at DESC LIMIT 1) as dashboard_url
+        (SELECT dashboard_url FROM chlorine_history ch WHERE ch.scheme_name = cd.scheme_name AND ch.village_name = cd.village_name AND ch.esr_name = cd.esr_name AND ch.dashboard_url IS NOT NULL ORDER BY ch.uploaded_at DESC LIMIT 1) as dashboard_url
       FROM chlorine_data cd
       WHERE LOWER(cd.division) = LOWER(${division})
       ${regionCondition}
@@ -732,7 +732,7 @@ router.get("/division-sensors-export", async (req, res) => {
         esr_name,
         chlorine_value_7,
         chlorine_date_day_7,
-        (SELECT dashboard_url FROM chlorine_history ch WHERE ch.scheme_id = chlorine_data.scheme_id AND ch.esr_name = chlorine_data.esr_name AND ch.dashboard_url IS NOT NULL ORDER BY ch.uploaded_at DESC LIMIT 1) as dashboard_url
+        (SELECT dashboard_url FROM chlorine_history ch WHERE ch.scheme_name = chlorine_data.scheme_name AND ch.village_name = chlorine_data.village_name AND ch.esr_name = chlorine_data.esr_name AND ch.dashboard_url IS NOT NULL ORDER BY ch.uploaded_at DESC LIMIT 1) as dashboard_url
       FROM chlorine_data
       WHERE LOWER(division) = LOWER(${division})
       ${regionCondition}
@@ -1196,7 +1196,9 @@ router.get("/details/:statisticType", async (req, res) => {
         cd.chlorine_value_6,
         cd.chlorine_date_day_6,
         cd.chlorine_value_7,
-        cd.chlorine_date_day_7
+        cd.chlorine_value_7,
+        cd.chlorine_date_day_7,
+        (SELECT dashboard_url FROM chlorine_history ch WHERE ch.scheme_name = cs.scheme_name AND ch.village_name = cs.village_name AND ch.esr_name = cs.esr_name AND ch.dashboard_url IS NOT NULL ORDER BY ch.uploaded_at DESC LIMIT 1) as dashboard_url
       FROM communication_status cs
       LEFT JOIN water_consumption wc ON (
         cs.region = wc.region AND
@@ -1663,7 +1665,8 @@ router.get("/export/:statisticType", async (req, res) => {
         cd.chlorine_value_6,
         cd.chlorine_date_day_6,
         cd.chlorine_value_7,
-        cd.chlorine_date_day_7
+        cd.chlorine_date_day_7,
+        (SELECT dashboard_url FROM chlorine_history ch WHERE ch.scheme_name = cs.scheme_name AND ch.village_name = cs.village_name AND ch.esr_name = cs.esr_name AND ch.dashboard_url IS NOT NULL ORDER BY ch.uploaded_at DESC LIMIT 1) as dashboard_url
       FROM communication_status cs
       LEFT JOIN water_consumption wc ON (
         cs.region = wc.region AND
@@ -2432,17 +2435,21 @@ router.get("/overall-region-comparison/details/:category", async (req, res) => {
                 )
             )
             SELECT
-                region, circle, division, sub_division, block,
-                scheme_id, scheme_name, village_name, population,
-                ROUND((SUM(COALESCE(NULLIF(TRIM(lpcd_value::text), '')::numeric, 0)) / 7.0), 2) as lpcd_value,
-                MAX(data_date) as lpcd_date,
-                MAX(dashboard_url) as dashboard_url,
+                wd.region, wd.circle, wd.division, wd.sub_division, wd.block,
+                wd.scheme_id, wd.scheme_name, wd.village_name, wd.population,
+                ROUND((SUM(COALESCE(NULLIF(TRIM(wd.lpcd_value::text), '')::numeric, 0)) / 7.0), 2) as lpcd_value,
+                MAX(wd.data_date) as lpcd_date,
+                MAX(wsd.dashboard_url) as dashboard_url,
                 NULL as water_value_day7, -- placeholder
                 NULL as water_date_day7 -- placeholder
-            FROM weekly_data
-            GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, village_name, population
+            FROM weekly_data wd
+            LEFT JOIN water_scheme_data wsd ON 
+                wd.scheme_id = wsd.scheme_id AND 
+                wd.village_name = wsd.village_name AND 
+                wd.block = wsd.block
+            GROUP BY wd.region, wd.circle, wd.division, wd.sub_division, wd.block, wd.scheme_id, wd.scheme_name, wd.village_name, wd.population
             HAVING ${havingCondition}
-            ORDER BY region, division, village_name
+            ORDER BY wd.region, wd.division, wd.village_name
           `;
       } else {
         switch (category) {
@@ -2863,7 +2870,7 @@ router.get("/overall-region-comparison/export/:category", async (req, res) => {
                 SELECT 
                     region, circle, division, sub_division, block,
                     scheme_id, scheme_name, village_name, population,
-                    lpcd_value, data_date
+                    lpcd_value, data_date, dashboard_url
                 FROM water_scheme_data_history
                 WHERE region IS NOT NULL
                 ${regionFilter}
@@ -5132,7 +5139,6 @@ router.get("/scheme-lpcd/division-details/:division/:metric", async (req, res) =
               ELSE NULL 
             END DESC, uploaded_at DESC
         )
-        )
         SELECT lsd.*, ss.dashboard_url
         FROM latest_scheme_data lsd
         LEFT JOIN scheme_status ss ON lsd.scheme_id = ss.scheme_id
@@ -5787,9 +5793,10 @@ router.get("/scheme-lpcd/day-wise-schemes/:metric/:days", async (req, res) => {
           ld.lpcd_value as latest_lpcd_value,
           ld.water_value as latest_water_value,
           ld.data_date as latest_date,
-          ld.dashboard_url
+          ss.dashboard_url
         FROM latest_data ld
         LEFT JOIN consecutive_counts cc ON ld.scheme_id = cc.scheme_id AND ld.block = cc.block
+        LEFT JOIN scheme_status ss ON ld.scheme_id = ss.scheme_id
         WHERE COALESCE(cc.consecutive_days, 0) >= $1
         ORDER BY COALESCE(cc.consecutive_days, 0) DESC, ld.region, ld.scheme_name
       `;
@@ -6215,7 +6222,7 @@ router.get("/scheme-lpcd/region-comparison-schemes/:category", async (req, res) 
                     sldh.region, sldh.circle, sldh.division, sldh.sub_division, 
                     COALESCE(NULLIF(TRIM(sldh.block), ''), ss.block) as block,
                     sldh.scheme_id, sldh.scheme_name, sldh.total_population, sldh.total_villages,
-                    sldh.lpcd_value, sldh.water_value, sldh.data_date, sldh.dashboard_url
+                    sldh.lpcd_value, sldh.water_value, sldh.data_date, ss.dashboard_url
                 FROM scheme_lpcd_data_history sldh
                 LEFT JOIN scheme_status ss ON ss.scheme_id = sldh.scheme_id
                 WHERE sldh.region IS NOT NULL
@@ -6268,25 +6275,26 @@ router.get("/scheme-lpcd/region-comparison-schemes/:category", async (req, res) 
 
       query = `
         WITH latest_scheme_data AS (
-          SELECT DISTINCT ON (region, scheme_id, block)
-            region, circle, division, sub_division, block,
-            scheme_id, scheme_name, total_population, total_villages,
-            lpcd_value, water_value, data_date, dashboard_url
+          SELECT DISTINCT ON (sldh.region, sldh.scheme_id, sldh.block)
+            sldh.region, sldh.circle, sldh.division, sldh.sub_division, sldh.block,
+            sldh.scheme_id, sldh.scheme_name, sldh.total_population, sldh.total_villages,
+            sldh.lpcd_value, sldh.water_value, sldh.data_date, ss.dashboard_url
           FROM scheme_lpcd_data_history sldh
-          WHERE region IS NOT NULL
+          LEFT JOIN scheme_status ss ON ss.scheme_id = sldh.scheme_id
+          WHERE sldh.region IS NOT NULL
             ${regionFilter}
             ${schemeIdFilter}
-          ORDER BY region, scheme_id, block, 
+          ORDER BY sldh.region, sldh.scheme_id, sldh.block, 
             CASE 
-              WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
-              WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN 
+              WHEN sldh.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(sldh.data_date, 'DD-Mon-YY')
+              WHEN sldh.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN 
                 CASE
-                  WHEN TO_DATE(data_date || '-' || TO_CHAR(COALESCE(uploaded_at, CURRENT_DATE), 'YYYY'), 'DD-Mon-YYYY') > (COALESCE(uploaded_at, CURRENT_DATE) + interval '1 month')
-                  THEN TO_DATE(data_date || '-' || (TO_CHAR(COALESCE(uploaded_at, CURRENT_DATE), 'YYYY')::int - 1), 'DD-Mon-YYYY')
-                  ELSE TO_DATE(data_date || '-' || TO_CHAR(COALESCE(uploaded_at, CURRENT_DATE), 'YYYY'), 'DD-Mon-YYYY')
+                  WHEN TO_DATE(sldh.data_date || '-' || TO_CHAR(COALESCE(sldh.uploaded_at, CURRENT_DATE), 'YYYY'), 'DD-Mon-YYYY') > (COALESCE(sldh.uploaded_at, CURRENT_DATE) + interval '1 month')
+                  THEN TO_DATE(sldh.data_date || '-' || (TO_CHAR(COALESCE(sldh.uploaded_at, CURRENT_DATE), 'YYYY')::int - 1), 'DD-Mon-YYYY')
+                  ELSE TO_DATE(sldh.data_date || '-' || TO_CHAR(COALESCE(sldh.uploaded_at, CURRENT_DATE), 'YYYY'), 'DD-Mon-YYYY')
                 END
               ELSE NULL 
-            END DESC, uploaded_at DESC
+            END DESC, sldh.uploaded_at DESC
         )
         SELECT *
         FROM latest_scheme_data
