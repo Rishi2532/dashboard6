@@ -3678,8 +3678,13 @@ export class PostgresStorage implements IStorage {
             cs.chlorine_status,
             cs.last_seen,
             EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days,
-            (SELECT dashboard_url FROM scheme_status ss WHERE ss.scheme_id = cs.scheme_id LIMIT 1) as dashboard_url
+            cd.dashboard_url
           FROM communication_status cs
+          LEFT JOIN chlorine_data cd ON (
+            cs.scheme_id = cd.scheme_id AND
+            cs.village_name = cd.village_name AND
+            cs.esr_name = cd.esr_name
+          )
           WHERE cs.chlorine_connected = 'Connected'
             AND cs.chlorine_status = 'Offline'
             AND cs.last_seen IS NOT NULL
@@ -3882,7 +3887,7 @@ export class PostgresStorage implements IStorage {
             ss.consecutive_days,
             lr.latest_chlorine_value,
             lr.latest_chlorine_date,
-            lr.latest_dashboard_url as dashboard_url
+            cd.dashboard_url
           FROM sensor_streaks ss
           JOIN communication_status cs ON (
             ss.scheme_id = cs.scheme_id
@@ -3893,6 +3898,11 @@ export class PostgresStorage implements IStorage {
             ss.scheme_id = lr.scheme_id
             AND ss.village_name = lr.village_name
             AND ss.esr_name = lr.esr_name
+          )
+          LEFT JOIN chlorine_data cd ON (
+            ss.scheme_id = cd.scheme_id
+            AND ss.village_name = cd.village_name
+            AND ss.esr_name = cd.esr_name
           )
           WHERE ss.consecutive_days >= ${days}
             ${regionFilter}
@@ -3979,7 +3989,7 @@ export class PostgresStorage implements IStorage {
             EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.pressure_last_seen))::integer as consecutive_days,
             pd.pressure_value_7 as latest_pressure_value,
             pd.pressure_date_day_7 as latest_pressure_date,
-            (SELECT dashboard_url FROM scheme_status ss WHERE ss.scheme_id = cs.scheme_id LIMIT 1) as dashboard_url
+            pd.dashboard_url
           FROM communication_status cs
           LEFT JOIN pressure_data pd ON (
             cs.scheme_id = pd.scheme_id AND
@@ -4207,7 +4217,7 @@ export class PostgresStorage implements IStorage {
             ss.consecutive_days,
             pd.pressure_value_7 as latest_pressure_value,
             pd.pressure_date_day_7 as latest_pressure_date,
-            (SELECT dashboard_url FROM scheme_status stat WHERE stat.scheme_id = cs.scheme_id LIMIT 1) as dashboard_url
+            pd.dashboard_url
           FROM sensor_streaks ss
           JOIN communication_status cs ON (
             ss.scheme_id = cs.scheme_id
@@ -5105,6 +5115,7 @@ export class PostgresStorage implements IStorage {
       // Helper function to parse various date formats to a comparable Date object
       const parseDate = (dateStr: string): Date | null => {
         if (!dateStr) return null;
+        dateStr = dateStr.trim();
 
         // Handle YYYY-MM-DD format
         if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -5116,20 +5127,10 @@ export class PostgresStorage implements IStorage {
           const [day, month, year] = dateStr.split("-");
           const fullYear = parseInt(year) + 2000; // Assume 20xx
           const monthNames = [
-            "Jan",
-            "Feb",
-            "Mar",
-            "Apr",
-            "May",
-            "Jun",
-            "Jul",
-            "Aug",
-            "Sep",
-            "Oct",
-            "Nov",
-            "Dec",
+            "jan", "feb", "mar", "apr", "may", "jun",
+            "jul", "aug", "sep", "oct", "nov", "dec",
           ];
-          const monthIndex = monthNames.indexOf(month);
+          const monthIndex = monthNames.indexOf(month.toLowerCase());
           if (monthIndex !== -1) {
             return new Date(fullYear, monthIndex, parseInt(day));
           }
@@ -5140,20 +5141,10 @@ export class PostgresStorage implements IStorage {
           const [day, month, year] = dateStr.split("-");
           const fullYear = parseInt(year);
           const monthNames = [
-            "Jan",
-            "Feb",
-            "Mar",
-            "Apr",
-            "May",
-            "Jun",
-            "Jul",
-            "Aug",
-            "Sep",
-            "Oct",
-            "Nov",
-            "Dec",
+            "jan", "feb", "mar", "apr", "may", "jun",
+            "jul", "aug", "sep", "oct", "nov", "dec",
           ];
-          const monthIndex = monthNames.indexOf(month);
+          const monthIndex = monthNames.indexOf(month.toLowerCase());
           if (monthIndex !== -1) {
             return new Date(fullYear, monthIndex, parseInt(day));
           }
@@ -5166,6 +5157,29 @@ export class PostgresStorage implements IStorage {
           return new Date(
             baseDate.getTime() + (daysSince1900 - 2) * 24 * 60 * 60 * 1000,
           );
+        }
+
+        // Handle DD-MMM format (e.g., "21-Jan") - Assume current year
+        if (/^\d{1,2}-[A-Za-z]{3}$/.test(dateStr)) {
+          const [day, month] = dateStr.split("-");
+          const currentYear = new Date().getFullYear();
+          const monthNames = [
+            "jan", "feb", "mar", "apr", "may", "jun",
+            "jul", "aug", "sep", "oct", "nov", "dec",
+          ];
+          const monthIndex = monthNames.indexOf(month.toLowerCase());
+          if (monthIndex !== -1) {
+            let year = currentYear;
+            const tempDate = new Date(year, monthIndex, parseInt(day));
+            const now = new Date();
+             
+            // If date is more than 6 months in future, assume last year
+            if (tempDate.getTime() - now.getTime() > 180 * 24 * 60 * 60 * 1000) {
+               year = currentYear - 1;
+            }
+            
+            return new Date(year, monthIndex, parseInt(day));
+          }
         }
 
         return null;

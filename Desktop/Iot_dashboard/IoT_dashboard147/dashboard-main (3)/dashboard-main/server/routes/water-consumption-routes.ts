@@ -210,6 +210,13 @@ router.get('/historical', async (req, res) => {
           SELECT COUNT(*) as total
           FROM water_consumption_history 
           WHERE water_value IS NOT NULL
+            AND data_date NOT LIKE '29-Feb%'
+            AND data_date NOT LIKE '30-Feb%'
+            AND data_date NOT LIKE '31-Feb%'
+            AND data_date NOT LIKE '31-Apr%'
+            AND data_date NOT LIKE '31-Jun%'
+            AND data_date NOT LIKE '31-Sep%'
+            AND data_date NOT LIKE '31-Nov%'
             AND TO_DATE(data_date || '-' || EXTRACT(YEAR FROM uploaded_at), 'DD-Mon-YYYY') 
                 BETWEEN TO_DATE('${startDate}', 'YYYY-MM-DD') 
                 AND TO_DATE('${endDate}', 'YYYY-MM-DD')
@@ -228,6 +235,7 @@ router.get('/historical', async (req, res) => {
       }
 
       // Full data query with date filtering - convert DD-MMM format to proper date for comparison
+      // Exclude invalid dates like 29-Feb, 30-Feb, 31-Apr, etc.
       let query = `
         SELECT 
           region,
@@ -248,6 +256,13 @@ router.get('/historical', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
+          AND data_date NOT LIKE '29-Feb%'
+          AND data_date NOT LIKE '30-Feb%'
+          AND data_date NOT LIKE '31-Feb%'
+          AND data_date NOT LIKE '31-Apr%'
+          AND data_date NOT LIKE '31-Jun%'
+          AND data_date NOT LIKE '31-Sep%'
+          AND data_date NOT LIKE '31-Nov%'
           AND TO_DATE(data_date || '-' || 
             CASE 
               WHEN EXTRACT(MONTH FROM TO_DATE(data_date, 'DD-Mon')) > EXTRACT(MONTH FROM uploaded_at) 
@@ -312,6 +327,7 @@ router.get('/download/water-consumption-history', async (req, res) => {
       console.log(`📅 Date range: ${startDate} to ${endDate}`);
 
       // Build query with proper date comparison - convert DD-MMM format to proper date
+      // Exclude invalid dates like 29-Feb, 30-Feb, 31-Apr, etc.
       let query = `
         SELECT 
           region,
@@ -332,6 +348,13 @@ router.get('/download/water-consumption-history', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
+          AND data_date NOT LIKE '29-Feb%'
+          AND data_date NOT LIKE '30-Feb%'
+          AND data_date NOT LIKE '31-Feb%'
+          AND data_date NOT LIKE '31-Apr%'
+          AND data_date NOT LIKE '31-Jun%'
+          AND data_date NOT LIKE '31-Sep%'
+          AND data_date NOT LIKE '31-Nov%'
           AND TO_DATE(data_date || '-' || 
             CASE 
               WHEN EXTRACT(MONTH FROM TO_DATE(data_date, 'DD-Mon')) > EXTRACT(MONTH FROM uploaded_at) 

@@ -2526,6 +2526,7 @@ router.get("/division-villages", async (req, res) => {
         lpcd_date_day7: waterSchemeData.lpcd_date_day7,
         water_value_day7: waterSchemeData.water_value_day7,
         water_date_day7: waterSchemeData.water_date_day7,
+        dashboard_url: waterSchemeData.dashboard_url,
       })
       .from(waterSchemeData)
       .where(and(...whereConditions))

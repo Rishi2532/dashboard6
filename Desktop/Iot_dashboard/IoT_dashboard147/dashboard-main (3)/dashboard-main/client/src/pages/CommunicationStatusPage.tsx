@@ -349,15 +349,16 @@ export default function CommunicationStatusPage() {
 
       // Define headers
       const headers = [
-        "Scheme ID",
-        "Scheme Name",
-        "Village Name",
-        "ESR Name",
         "Region",
         "Circle",
         "Division",
         "Sub Division",
         "Block",
+        "Scheme ID",
+        "Scheme Name",
+        "Village Name",
+        "ESR Name",
+
         "Chlorine Connected",
         "Pressure Connected",
         "Flow Meter Connected",
@@ -384,15 +385,16 @@ export default function CommunicationStatusPage() {
       for (let i = 0; i < dataToExport.length; i += batchSize) {
         const batch = dataToExport.slice(i, i + batchSize);
         const rows = batch.map((scheme: CommunicationScheme) => [
-          scheme.scheme_id || "",
-          scheme.scheme_name || "",
-          scheme.village_name || "",
-          scheme.esr_name || "",
           scheme.region || "",
           scheme.circle || "",
           scheme.division || "",
           scheme.sub_division || "",
           scheme.block || "",
+          scheme.scheme_id || "",
+          scheme.scheme_name || "",
+          scheme.village_name || "",
+          scheme.esr_name || "",
+
           scheme.chlorine_connected || "NA",
           scheme.pressure_connected || "NA",
           scheme.flow_meter_connected || "NA",
@@ -528,15 +530,16 @@ export default function CommunicationStatusPage() {
 
       // Common headers for all sheets
       const headers = [
-        "Scheme ID",
-        "Scheme Name",
-        "Village Name",
-        "ESR Name",
         "Region",
         "Circle",
         "Division",
         "Sub Division",
         "Block",
+        "Scheme ID",
+        "Scheme Name",
+        "Village Name",
+        "ESR Name",
+
         "Sensor Status",
         "Days Offline",
         "Export Date",
@@ -549,15 +552,16 @@ export default function CommunicationStatusPage() {
 
         const chlorineRows = chlorineOffline.map(
           (scheme: CommunicationScheme) => [
-            scheme.scheme_id || "",
-            scheme.scheme_name || "",
-            scheme.village_name || "",
-            scheme.esr_name || "",
             scheme.region || "",
             scheme.circle || "",
             scheme.division || "",
             scheme.sub_division || "",
             scheme.block || "",
+            scheme.scheme_id || "",
+            scheme.scheme_name || "",
+            scheme.village_name || "",
+            scheme.esr_name || "",
+
             scheme.chlorine_status || "Offline",
             ">72 hours",
             exportDate,
@@ -593,15 +597,16 @@ export default function CommunicationStatusPage() {
 
         const pressureRows = pressureOffline.map(
           (scheme: CommunicationScheme) => [
-            scheme.scheme_id || "",
-            scheme.scheme_name || "",
-            scheme.village_name || "",
-            scheme.esr_name || "",
             scheme.region || "",
             scheme.circle || "",
             scheme.division || "",
             scheme.sub_division || "",
             scheme.block || "",
+            scheme.scheme_id || "",
+            scheme.scheme_name || "",
+            scheme.village_name || "",
+            scheme.esr_name || "",
+
             scheme.pressure_status || "Offline",
             ">72 hours",
             exportDate,
@@ -636,15 +641,16 @@ export default function CommunicationStatusPage() {
         flowSheet.addRow(headers);
 
         const flowRows = flowMeterOffline.map((scheme: CommunicationScheme) => [
-          scheme.scheme_id || "",
-          scheme.scheme_name || "",
-          scheme.village_name || "",
-          scheme.esr_name || "",
           scheme.region || "",
           scheme.circle || "",
           scheme.division || "",
           scheme.sub_division || "",
           scheme.block || "",
+          scheme.scheme_id || "",
+          scheme.scheme_name || "",
+          scheme.village_name || "",
+          scheme.esr_name || "",
+
           scheme.flow_meter_status || "Offline",
           ">72 hours",
           exportDate,
@@ -763,20 +769,20 @@ export default function CommunicationStatusPage() {
   // Get unique schemes to avoid duplicates
   const uniqueSchemes = Array.isArray(schemes)
     ? schemes.reduce(
-        (acc: CommunicationScheme[], current: CommunicationScheme) => {
-          const existing = acc.find(
-            (item) =>
-              item.scheme_id === current.scheme_id &&
-              item.village_name === current.village_name &&
-              item.esr_name === current.esr_name,
-          );
-          if (!existing) {
-            acc.push(current);
-          }
-          return acc;
-        },
-        [],
-      )
+      (acc: CommunicationScheme[], current: CommunicationScheme) => {
+        const existing = acc.find(
+          (item) =>
+            item.scheme_id === current.scheme_id &&
+            item.village_name === current.village_name &&
+            item.esr_name === current.esr_name,
+        );
+        if (!existing) {
+          acc.push(current);
+        }
+        return acc;
+      },
+      [],
+    )
     : [];
 
   // Apply search filter to unique schemes
@@ -1007,7 +1013,7 @@ export default function CommunicationStatusPage() {
                     <span className="text-xl font-bold text-black-600">
                       {Math.round(
                         Number(overview.flow_meter_online) +
-                          Number(overview.flow_meter_offline),
+                        Number(overview.flow_meter_offline),
                       )}
                     </span>
                   </div>
@@ -1079,7 +1085,7 @@ export default function CommunicationStatusPage() {
                     <span className="text-xl font-bold text-black-600">
                       {Math.round(
                         Number(overview.chlorine_online) +
-                          Number(overview.chlorine_offline),
+                        Number(overview.chlorine_offline),
                       )}
                     </span>
                   </div>
@@ -1151,7 +1157,7 @@ export default function CommunicationStatusPage() {
                     <span className="text-xl font-bold text-black-600">
                       {Math.round(
                         Number(overview.pressure_online) +
-                          Number(overview.pressure_offline),
+                        Number(overview.pressure_offline),
                       )}
                     </span>
                   </div>
